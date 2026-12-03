@@ -4,6 +4,7 @@ import { SenderType } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { authMiddleware, AuthRequest, requireChatWriteAccess } from '../middleware/auth';
 import { logger } from '../lib/logger';
+import { truncateText } from '../lib/text';
 import { messageWithReplySelect } from '../services/MessageService';
 import { getSocketIO } from '../lib/socket';
 import { conversationSummarySelect } from '../services/ConversationService';
@@ -60,7 +61,7 @@ router.post('/bot', async (req: Request, res: Response): Promise<void> => {
       await tx.conversation.update({
         where: { id: data.conversationId },
         data: {
-          lastMessage: data.content.substring(0, 200),
+          lastMessage: truncateText(data.content, 200),
           lastMsgAt: new Date(),
         },
       });

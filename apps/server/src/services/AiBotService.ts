@@ -3,6 +3,7 @@ import axios from 'axios';
 import prisma from '../lib/prisma';
 import { getSocketIO } from '../lib/socket';
 import { logger } from '../lib/logger';
+import { truncateText } from '../lib/text';
 import { conversationSummarySelect } from './ConversationService';
 
 export class AiBotService {
@@ -30,7 +31,7 @@ export class AiBotService {
       await tx.conversation.update({
         where: { id: conversationId },
         data: {
-          lastMessage: replyText.substring(0, 200),
+          lastMessage: truncateText(replyText, 200),
           lastMsgAt: new Date(),
         },
       });
@@ -176,7 +177,7 @@ export class AiBotService {
         await tx.conversation.update({
           where: { id: conversationId },
           data: {
-            lastMessage: botReply.substring(0, 200),
+            lastMessage: truncateText(botReply, 200),
             lastMsgAt: new Date(),
           },
         });

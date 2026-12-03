@@ -3,6 +3,7 @@ import prisma from '../lib/prisma';
 import { redis } from '../lib/redis';
 import { getSocketIO } from '../lib/socket';
 import { logger } from '../lib/logger';
+import { truncateText } from '../lib/text';
 import { AiBotService } from './AiBotService';
 import { conversationSummarySelect } from './ConversationService';
 import { SystemSettingService } from './SystemSettingService';
@@ -103,13 +104,15 @@ function formatQuotedOutboundText(content: string, replyMessage?: {
   }
 
   const senderLabel = getReplySenderLabel(replyMessage);
-  const preview = getReplyPreviewText(replyMessage)
+  const preview = truncateText(
+    getReplyPreviewText(replyMessage)
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
     .slice(0, 2)
-    .join(' / ')
-    .slice(0, 120);
+    .join(' / '),
+    120,
+  );
 
   const quoteHeader = `Reply to ${senderLabel}`;
   const quoteBody = preview ? `> ${preview}` : '> Message';
@@ -231,7 +234,7 @@ export class MessageService {
               channelId: incoming.channelId,
               status: 'OPEN',
               isBot: newConversationIsBot,
-              lastMessage: incoming.content.substring(0, 200),
+              lastMessage: truncateText(incoming.content, 200),
               lastMsgAt: new Date(),
               unreadCount: 1,
             },
@@ -241,7 +244,7 @@ export class MessageService {
           conversation = await tx.conversation.update({
             where: { id: conversation.id },
             data: {
-              lastMessage: incoming.content.substring(0, 200),
+              lastMessage: truncateText(incoming.content, 200),
               lastMsgAt: new Date(),
               unreadCount: { increment: 1 },
               // ลูกค้าทักกลับมา = ปลุกงานที่ปิด/พักไว้ให้กลับมา OPEN
@@ -324,7 +327,7 @@ export class MessageService {
         io.emit('admin:notify', {
           conversationId: result.conversation.id,
           contactName: result.contact.displayName,
-          message: incoming.content.substring(0, 100),
+          message: truncateText(incoming.content, 100),
           platform: incoming.platform,
         });
       }
@@ -437,7 +440,7 @@ export class MessageService {
         await tx.conversation.update({
           where: { id: params.conversationId },
           data: {
-            lastMessage: params.content.substring(0, 200),
+            lastMessage: truncateText(params.content, 200),
             lastMsgAt: new Date(),
           },
         });
